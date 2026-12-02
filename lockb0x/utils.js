@@ -473,7 +473,7 @@ export async function connectWallet() {
         try {
             await window.ethereum.request({
                 method: "wallet_switchEthereumChain",
-                params: [{ chainId: "0xe704" }] // 59141 hex
+                params: [{ chainId: "0xe705" }] // 59141 hex
             });
         } catch (switchErr) {
             throw new Error("Please switch to the Linea Sepolia network.");

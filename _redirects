@@ -1,0 +1,4 @@
+# Cloudflare Pages redirects (replaces staticwebapp.config.json routes)
+/primer      /primer/index.html   200
+/terms       /terms.html          200
+/mint        /lockb0x/index.html  200
