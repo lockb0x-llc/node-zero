@@ -8,13 +8,13 @@ A cyberpunk-themed static website featuring "The Whispering Code" and other inte
 
 lockb0x LLC policy is no Azure. The Lockb0x Sigil mint site now deploys to a free Cloudflare Pages project:
 
-- Project: `lockb0x-sigil`, connected to this repo, production branch `main`.
+- Project: `lockb0x-sigil` (Cloudflare Pages), connected to this repo, production branch `main`. Pull requests get preview deploys.
 - Build command: `npm run build` (generates `css/tailwind.generated.css`). Output directory: `/` (repo root).
 - Custom domain: `lockb0x.dev` (and `www.lockb0x.dev`), once the lockb0x.dev zone is on Cloudflare DNS.
 - `_redirects` and `_headers` replace `staticwebapp.config.json`. Pages serves its own 404, so no SPA fallback is needed.
 - Network: Linea Sepolia (TestNet, chainId 59141), contract `0x4862206B6887D16a359cCa189648a5503B453259`.
 
-After lockb0x.dev is verified on Pages, delete the Azure Static Web App and its workflow.
+The Azure workflow and `staticwebapp.config.json` were removed on 2026-12-05. The Azure Static Web App resource itself (ambitious-grass-04978ff1e) still needs deleting in the Azure portal.
 
 
 This project is configured to deploy to Azure Static Web Apps automatically.
