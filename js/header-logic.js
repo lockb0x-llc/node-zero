@@ -117,17 +117,14 @@ async function updateCarrierIndicator() {
   // --- REDIRECT LOGIC ---
   if (!isConnected || !hasSigil ) {
     // Get current path (without query/hash)
-    const path = window.location.pathname.replace(/\/$/, '');
+    // Normalize: Cloudflare Pages serves clean URLs (/index.html -> /, /poh-gate.html -> /poh-gate)
+    let path = window.location.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '').replace(/\/$/, '');
+    if (path === '') path = '/';
     // List of allowed pages (root, poh-gate, and lockb0x mint page)
-    const allowed = [
-      '/', 
-      '/index.html', 
-      '/poh-gate.html',
-      '/lockb0x/index.html'
-    ];
+    const allowed = ['/', '/poh-gate', '/lockb0x', '/terms'];
     // If not allowed, redirect to root
     if (!allowed.includes(path)) {
-      window.location.href = '/index.html';
+      window.location.href = '/';
       return; // Prevent further UI updates
     }
   }

@@ -1,4 +1,3 @@
-# Cloudflare Pages redirects (replaces staticwebapp.config.json routes)
-/primer      /primer/index.html   200
-/terms       /terms.html          200
-/mint        /lockb0x/index.html  200
+# Cloudflare Pages redirects. Pages already serves clean URLs (/terms -> terms.html, /primer -> primer/index.html),
+# so no .html rewrites here: those can loop with Pages' own .html stripping.
+/mint   /lockb0x/   301
