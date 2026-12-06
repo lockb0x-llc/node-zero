@@ -26,11 +26,6 @@
 <body>
         <div id="site-header"></div>
     <main>
-        <div id="connect-metamask-container" style="display:none; margin: 32px auto 18px auto; max-width: 420px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-            <div style="background:rgba(16,24,32,0.96); border-radius:1.25rem; box-shadow:0 0 16px #00fff755, 0 0 4px #00fff7cc, 0 0 0 2px #222 inset; padding: 1.5rem 2rem; text-align:center; width: 100%; max-width: 340px;">
-                <button id="connectMetaMaskBtn" class="button" style="font-size:1.1rem;padding:0.7em 2em; background:#00fff7; color:#181824; border-radius:0.5em; font-weight:bold; box-shadow:0 0 8px #00fff7,0 0 16px #ff00ea; border:none; cursor:pointer; width:100%; max-width:320px;">Connect MetaMask</button>
-            </div>
-        </div>
         
         <div class="device-panel" id="device-panel">
             <div id="web3-info" class="web3-info" style="display:none;text-align:center;margin-bottom:18px;"></div>
@@ -132,6 +127,7 @@
             isWalletConnectionExpired,
             isPohVerifiedForAddress,
             getProvider,
+            getTokenGatingState,
             registerWalletEventHandlers
         } from './utils.js';
 
@@ -153,9 +149,10 @@
             walletAddress = null;
             let connected = false;
             if (isMetaMaskInstalled()) {
-                connected = await isMetaMaskConnected();
+                const gating = await getTokenGatingState();
+                connected = gating.connected;
                 if (connected) {
-                    walletAddress = getWalletConnected();
+                    walletAddress = gating.wallet;
                     if (walletAddress && !isWalletConnectionExpired()) {
                         pohStatus = await isPohVerifiedForAddress(walletAddress);
                     }
@@ -196,7 +193,7 @@
 
             // Enable/disable mint button
             if (mintBtn) {
-                if (connected && onLinea) {
+                if (connected) {
                     mintBtn.disabled = false;
                     mintBtn.style.opacity = '1';
                 } else {
@@ -212,7 +209,7 @@
                     web3Info.textContent = 'Please install MetaMask to mint.';
                 } else if (!connected) {
                     web3Info.style.display = '';
-                    web3Info.textContent = 'Connect MetaMask to mint.';
+                    web3Info.textContent = 'Use Connect Wallet at the top of the page to mint.';
                 } else if (!onLinea) {
                     web3Info.style.display = '';
                     web3Info.textContent = 'Switch to Linea Sepolia network in MetaMask.';
@@ -223,17 +220,6 @@
             }
             if (mintStatus) mintStatus.textContent = '';
         }
-
-        // Connect MetaMask button logic
-        document.getElementById('connectMetaMaskBtn').addEventListener('click', async (evt) => {
-            evt.preventDefault();
-            if (window.ethereum) {
-                try {
-                    await window.ethereum.request({ method: 'eth_requestAccounts' });
-                } catch (err) {}
-            }
-            await updateMintUI();
-        });
 
         // Listen for tier changes to update price
         document.getElementById('tierSelect').addEventListener('change', updateMintUI);
@@ -259,11 +245,12 @@
                 } catch {}
             }
             if (!connected) {
-                mintStatus.textContent = 'Please connect MetaMask.';
+                mintStatus.textContent = 'Please use Connect Wallet at the top of the page.';
                 return;
             }
             if (!onLinea) {
-                mintStatus.textContent = 'Please switch to Linea Sepolia network.';
+                // mint.js asks the wallet to switch networks (via getSigner) and then mints.
+                mintStatus.textContent = 'Switching your wallet to Linea Sepolia...';
                 return;
             }
             // Enforce minting rules

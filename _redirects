@@ -1,0 +1,3 @@
+# Cloudflare Pages redirects. Pages already serves clean URLs (/terms -> terms.html, /primer -> primer/index.html),
+# so no .html rewrites here: those can loop with Pages' own .html stripping.
+/mint   /lockb0x/   301

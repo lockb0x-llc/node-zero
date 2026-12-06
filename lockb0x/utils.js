@@ -154,8 +154,14 @@ export async function getTokenGatingState() {
     let connected = false, wallet = null, address = null, poh = false, error = null;
     try {
         connected = await isMetaMaskConnected();
-        wallet = getWalletConnected();
         address = await getCurrentWalletAddress();
+        // The header's Connect Wallet only calls eth_requestAccounts, so record the
+        // connected account here; otherwise the mint never sees a "connected" wallet.
+        if (connected && address) {
+            const stored = getWalletConnected();
+            if (stored !== address.toLowerCase()) setWalletConnected(address);
+        }
+        wallet = getWalletConnected();
         poh = await isPohVerifiedForAddress(address);
     } catch (e) {
         error = e?.message || String(e);
@@ -261,13 +267,14 @@ export function registerWalletEventHandlers(callback) {
             if (typeof callback === 'function') callback();
         });
         window.ethereum.on && window.ethereum.on('chainChanged', () => {
+            _provider = null; // ethers BrowserProvider is bound to the old network
             if (typeof callback === 'function') callback();
         });
     }
 }
 
 // Alias for compatibility with import { isPoHVerified }
-export const isPoHVerified = isPohVerified;
+export const isPoHVerified = isPohVerifiedForAddress;
 
 // Export TIER_PRICE for compatibility with import { TIER_PRICE }
 export const TIER_PRICE = {
@@ -369,7 +376,34 @@ export function getProvider() {
 // -------------------------------------------------------------
 // SIGNER (NEVER REQUEST PERMISSIONS HERE)
 // -------------------------------------------------------------
+const LINEA_SEPOLIA = {
+    chainId: "0xe705", // 59141
+    chainName: "Linea Sepolia",
+    nativeCurrency: { name: "Linea Ether", symbol: "ETH", decimals: 18 },
+    rpcUrls: ["https://rpc.sepolia.linea.build"],
+    blockExplorerUrls: ["https://sepolia.lineascan.build"]
+};
+
+// Ask the wallet to switch to Linea Sepolia (adding it if missing). Returns true if on it.
+export async function ensureLineaSepolia() {
+    if (!window.ethereum) return false;
+    const current = await window.ethereum.request({ method: "eth_chainId" });
+    if (String(current).toLowerCase() === LINEA_SEPOLIA.chainId) return true;
+    try {
+        await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: LINEA_SEPOLIA.chainId }] });
+    } catch (err) {
+        if (err && err.code === 4902) {
+            await window.ethereum.request({ method: "wallet_addEthereumChain", params: [LINEA_SEPOLIA] });
+        } else {
+            throw new Error("Please switch your wallet to the Linea Sepolia network.");
+        }
+    }
+    _provider = null;
+    return true;
+}
+
 export async function getSigner() {
+    await ensureLineaSepolia();
     const provider = getProvider();
 
     // Do NOT call eth_requestAccounts
@@ -473,7 +507,7 @@ export async function connectWallet() {
         try {
             await window.ethereum.request({
                 method: "wallet_switchEthereumChain",
-                params: [{ chainId: "0xe704" }] // 59141 hex
+                params: [{ chainId: "0xe705" }] // 59141 hex
             });
         } catch (switchErr) {
             throw new Error("Please switch to the Linea Sepolia network.");
